@@ -1,0 +1,40 @@
+@startuml
+title WarmHouse — Component Diagram: Heating Control Service
+
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 13
+skinparam ArrowColor #666666
+
+skinparam rectangle {
+  BackgroundColor #2E86C1
+  BorderColor #1B4F72
+  FontColor white
+}
+skinparam database {
+  BackgroundColor #1F4E79
+  BorderColor #0B2C4D
+  FontColor white
+}
+
+rectangle "Heating Control Service" as boundary #transparent {
+
+  rectangle "Heating Controller\n(Go/Gin Handler)\n\nОбрабатывает HTTP-запросы\n/api/v1/heating" as ctrl
+
+  rectangle "Heating Service\n(Go)\n\nБизнес-логика:\nуправление зонами\nи расписаниями" as svc
+
+  rectangle "Heating Repository\n(Go/pgx)\n\nДоступ к данным\nотопления в PostgreSQL" as repo
+
+  rectangle "Temperature Subscriber\n(Go/AMQP)\n\nПолучает события температуры\nдля автоматической регулировки" as sub
+}
+
+database "Heating DB\n(PostgreSQL)" as db
+rectangle "Message Broker\n(RabbitMQ)" as broker
+
+ctrl --> svc : Вызывает бизнес-логику
+svc --> repo : Читает / пишет данные
+sub --> svc : Передаёт события температуры
+repo --> db : SQL-запросы
+sub --> broker : Подписка AMQP
+
+@enduml

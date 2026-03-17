@@ -1,0 +1,40 @@
+@startuml
+title WarmHouse — Component Diagram: Sensor Management Service
+
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 13
+skinparam ArrowColor #666666
+
+skinparam rectangle {
+  BackgroundColor #2E86C1
+  BorderColor #1B4F72
+  FontColor white
+}
+skinparam database {
+  BackgroundColor #1F4E79
+  BorderColor #0B2C4D
+  FontColor white
+}
+
+rectangle "Sensor Management Service" as boundary #transparent {
+
+  rectangle "Sensor Controller\n(Go/Gin Handler)\n\nОбрабатывает HTTP-запросы\nк /api/v1/sensors" as ctrl
+
+  rectangle "Sensor Service\n(Go)\n\nБизнес-логика:\nвалидация, обработка" as svc
+
+  rectangle "Sensor Repository\n(Go/pgx)\n\nДоступ к данным\nдатчиков в PostgreSQL" as repo
+
+  rectangle "Event Publisher\n(Go/AMQP)\n\nПубликация событий\nSensorCreated, SensorDeleted" as pub
+}
+
+database "Sensor DB\n(PostgreSQL)" as db
+rectangle "Message Broker\n(RabbitMQ)" as broker
+
+ctrl --> svc : Вызывает бизнес-логику
+svc --> repo : Читает / пишет данные
+svc --> pub : Публикует события
+repo --> db : SQL-запросы
+pub --> broker : AMQP
+
+@enduml

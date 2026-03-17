@@ -1,0 +1,70 @@
+@startuml
+title WarmHouse — Container Diagram
+
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 14
+skinparam ArrowColor #666666
+
+skinparam rectangle {
+  BackgroundColor #1F4E79
+  BorderColor #0B2C4D
+  FontColor white
+}
+skinparam database {
+  BackgroundColor #1F4E79
+  BorderColor #0B2C4D
+  FontColor white
+}
+skinparam actor {
+  BackgroundColor #1F4E79
+  BorderColor #0B2C4D
+  FontColor white
+}
+
+actor "Person\nUser\n\nЖитель умного дома" as user
+
+rectangle "WarmHouse System" as systemBoundary #transparent {
+
+  rectangle "API Gateway\n(Container)\n\nNginx\n\nМаршрутизирует запросы\nна микросервисы" as gateway
+
+  rectangle "Sensor Management\n(Container)" as sensorBox #transparent {
+    rectangle "Sensor Management Service\n(REST API, Go/Gin)\n\nCRUD-операции с датчиками:\nсоздание, просмотр, обновление,\nудаление" as sensorSvc
+    database "Sensor DB\n(PostgreSQL)\n\nМетаданные датчиков" as sensorDb
+  }
+
+  rectangle "Temperature Monitoring\n(Container)" as tempBox #transparent {
+    rectangle "Temperature Monitoring Service\n(REST API, Python/FastAPI)\n\nПолучение показаний температуры\nот IoT-датчиков, история" as tempSvc
+    database "Temperature DB\n(PostgreSQL)\n\nИстория показаний\nтемпературы" as tempDb
+  }
+
+  rectangle "Heating Control\n(Container)" as heatingBox #transparent {
+    rectangle "Heating Control Service\n(REST API, Go/Gin)\n\nУправление отопительными зонами\nи расписаниями" as heatingSvc
+    database "Heating DB\n(PostgreSQL)\n\nЗоны отопления,\nрасписания" as heatingDb
+  }
+
+  rectangle "Message Broker\n(RabbitMQ)\n\nАсинхронное взаимодействие\nмежду сервисами" as broker
+}
+
+rectangle "<<external>>\nIoT-датчики температуры" as iot
+
+user --> gateway : REST API / HTTPS
+
+gateway --> sensorSvc : Запросы на управление датчиками
+gateway --> tempSvc : Запросы на получение температуры
+gateway --> heatingSvc : Запросы на управление отоплением
+
+sensorSvc --> sensorDb : CRUD / SQL
+tempSvc --> tempDb : CRUD / SQL
+heatingSvc --> heatingDb : CRUD / SQL
+
+tempSvc --> iot : Запрашивает показания / HTTP
+
+sensorSvc --> broker : Публикует события:\nSensorCreated, SensorDeleted
+tempSvc --> broker : Публикует события:\nTemperatureUpdated
+heatingSvc --> broker : Публикует события:\nHeatingStateChanged
+
+broker --> heatingSvc : Читает события температуры\nдля автоматической регулировки
+broker --> sensorSvc : Читает события об изменениях
+
+@enduml

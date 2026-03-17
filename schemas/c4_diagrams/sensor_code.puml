@@ -1,0 +1,99 @@
+@startuml
+title WarmHouse — Code Diagram: Sensor Management Service
+
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+package "sensor_service" {
+
+  interface SensorRepository {
+    +FindAll(): []Sensor
+    +FindByID(id: int): Sensor
+    +Save(sensor: SensorCreate): Sensor
+    +Update(id: int, data: SensorUpdate): Sensor
+    +Delete(id: int): error
+  }
+
+  class PostgresSensorRepository {
+    -pool: pgxpool.Pool
+    +FindAll(): []Sensor
+    +FindByID(id: int): Sensor
+    +Save(sensor: SensorCreate): Sensor
+    +Update(id: int, data: SensorUpdate): Sensor
+    +Delete(id: int): error
+  }
+
+  class SensorService {
+    -repo: SensorRepository
+    -publisher: EventPublisher
+    +GetAll(): []Sensor
+    +GetByID(id: int): Sensor
+    +Create(input: SensorCreate): Sensor
+    +Update(id: int, input: SensorUpdate): Sensor
+    +Delete(id: int): error
+  }
+
+  class SensorController {
+    -service: SensorService
+    +GetSensors(ctx: gin.Context)
+    +GetSensorByID(ctx: gin.Context)
+    +CreateSensor(ctx: gin.Context)
+    +UpdateSensor(ctx: gin.Context)
+    +DeleteSensor(ctx: gin.Context)
+    +UpdateSensorValue(ctx: gin.Context)
+  }
+
+  interface EventPublisher {
+    +Publish(event: Event): error
+  }
+
+  class RabbitMQPublisher {
+    -channel: amqp.Channel
+    +Publish(event: Event): error
+  }
+
+  class Sensor {
+    +ID: int
+    +Name: string
+    +Type: SensorType
+    +Location: string
+    +Value: float64
+    +Unit: string
+    +Status: string
+    +LastUpdated: time.Time
+    +CreatedAt: time.Time
+  }
+
+  class SensorCreate {
+    +Name: string
+    +Type: SensorType
+    +Location: string
+    +Unit: string
+  }
+
+  class SensorUpdate {
+    +Name: string
+    +Type: SensorType
+    +Location: string
+    +Value: *float64
+    +Unit: string
+    +Status: string
+  }
+
+  enum SensorType {
+    temperature
+  }
+
+  SensorController --> SensorService : uses
+  SensorService --> SensorRepository : uses
+  SensorService --> EventPublisher : uses
+  PostgresSensorRepository ..|> SensorRepository
+  RabbitMQPublisher ..|> EventPublisher
+  SensorService ..> Sensor : returns
+  SensorService ..> SensorCreate : accepts
+  SensorService ..> SensorUpdate : accepts
+  Sensor --> SensorType : has
+}
+
+@enduml

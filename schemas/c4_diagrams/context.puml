@@ -1,0 +1,42 @@
+@startuml
+title WarmHouse — Context Diagram
+
+skinparam shadowing false
+skinparam rectangle {
+  BackgroundColor #1F4E79
+  BorderColor #0B2C4D
+  FontColor white
+}
+skinparam actor {
+  BackgroundColor #1F4E79
+  BorderColor #0B2C4D
+  FontColor white
+}
+skinparam ArrowColor #1F4E79
+skinparam DefaultFontName Arial
+skinparam DefaultFontSize 14
+
+top to bottom direction
+
+actor "Person\nUser\n\nЖитель умного дома,\nуправляет отоплением\nи мониторит температуру" as user
+
+rectangle "API Gateway\n(Nginx)\n\nМаршрутизирует запросы\nна соответствующие сервисы" as gateway
+
+rectangle "<<system>>\n«Управление датчиками»\nSensor Management Service" as sensor_svc
+rectangle "<<system>>\n«Мониторинг температуры»\nTemperature Monitoring Service" as temp_svc
+rectangle "<<system>>\n«Управление отоплением»\nHeating Control Service" as heating_svc
+
+rectangle "<<external>>\nIoT-датчики температуры\n\nФизические датчики\nв комнатах" as iot
+
+user --> gateway : HTTP-запросы
+
+gateway --> sensor_svc : Запросы на\nуправление датчиками
+gateway --> temp_svc : Запросы на\nполучение температуры
+gateway --> heating_svc : Запросы на\nуправление отоплением
+
+temp_svc --> iot : Запрашивает\nпоказания температуры
+
+sensor_svc -[hidden]-> temp_svc
+temp_svc -[hidden]-> heating_svc
+
+@enduml

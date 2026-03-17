@@ -1,0 +1,55 @@
+@startuml
+title WarmHouse — ER Diagram (Key Entities)
+
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+
+entity "Sensor" as sensor {
+  * id : SERIAL <<PK>>
+  --
+  name : VARCHAR(100)
+  type : VARCHAR(50)
+  location : VARCHAR(100)
+  value : FLOAT
+  unit : VARCHAR(20)
+  status : VARCHAR(20)
+  last_updated : TIMESTAMP
+  created_at : TIMESTAMP
+}
+
+entity "TemperatureReading" as reading {
+  * id : SERIAL <<PK>>
+  --
+  sensor_id : INT <<FK>>
+  value : FLOAT
+  unit : VARCHAR(20)
+  location : VARCHAR(100)
+  recorded_at : TIMESTAMP
+}
+
+entity "HeatingZone" as zone {
+  * id : SERIAL <<PK>>
+  --
+  name : VARCHAR(100)
+  location : VARCHAR(100)
+  target_temperature : FLOAT
+  current_mode : VARCHAR(20)
+  status : VARCHAR(20)
+  created_at : TIMESTAMP
+}
+
+entity "HeatingSchedule" as schedule {
+  * id : SERIAL <<PK>>
+  --
+  zone_id : INT <<FK>>
+  day_of_week : INT
+  start_time : TIME
+  end_time : TIME
+  target_temperature : FLOAT
+}
+
+sensor ||--o{ reading : "has readings"
+zone ||--o{ schedule : "has schedules"
+
+@enduml
