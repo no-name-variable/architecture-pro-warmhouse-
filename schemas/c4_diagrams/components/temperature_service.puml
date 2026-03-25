@@ -1,45 +1,27 @@
 @startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
 title WarmHouse — Component Diagram: Temperature Monitoring Service
 
-skinparam shadowing false
-skinparam DefaultFontName Arial
-skinparam DefaultFontSize 13
-skinparam ArrowColor #666666
+Container_Boundary(tempSvc, "Temperature Monitoring Service") {
 
-skinparam rectangle {
-  BackgroundColor #2E86C1
-  BorderColor #1B4F72
-  FontColor white
-}
-skinparam database {
-  BackgroundColor #1F4E79
-  BorderColor #0B2C4D
-  FontColor white
+  Component(ctrl, "Temperature Controller", "FastAPI Router", "Обрабатывает HTTP-запросы /temperature")
+  Component(svc, "Temperature Service", "Python", "Бизнес-логика: генерация и агрегация показаний")
+  Component(repo, "Temperature Repository", "Python/asyncpg", "Сохранение истории показаний температуры")
+  Component(mqtt_client, "MQTT Subscriber", "Python/paho-mqtt", "Подписка на телеметрию с IoT-датчиков")
+  Component(pub, "Event Publisher", "Python/aio-pika", "Публикация событий TemperatureUpdated")
 }
 
-rectangle "Temperature Monitoring Service" as boundary #transparent {
+ContainerDb(db, "Temperature DB", "PostgreSQL", "История показаний температуры")
+Container(mqtt, "MQTT Broker", "Mosquitto", "Приём телеметрии от датчиков")
+Container(broker, "Message Broker", "RabbitMQ", "Асинхронное взаимодействие")
 
-  rectangle "Temperature Controller\n(FastAPI Router)\n\nОбрабатывает HTTP-запросы\n/temperature" as ctrl
-
-  rectangle "Temperature Service\n(Python)\n\nБизнес-логика:\nгенерация и агрегация\nпоказаний" as svc
-
-  rectangle "Temperature Repository\n(Python/asyncpg)\n\nСохранение истории\nпоказаний температуры" as repo
-
-  rectangle "IoT Client\n(Python/httpx)\n\nHTTP-клиент к\nфизическим датчикам" as iot_client
-
-  rectangle "Event Publisher\n(Python/aio-pika)\n\nПубликация событий\nTemperatureUpdated" as pub
-}
-
-database "Temperature DB\n(PostgreSQL)" as db
-rectangle "IoT-датчики" as iot
-rectangle "Message Broker\n(RabbitMQ)" as broker
-
-ctrl --> svc : Вызывает бизнес-логику
-svc --> repo : Сохраняет показания
-svc --> iot_client : Запрашивает данные
-svc --> pub : Публикует события
-repo --> db : SQL-запросы
-iot_client --> iot : HTTP
-pub --> broker : AMQP
+Rel(ctrl, svc, "Вызывает бизнес-логику")
+Rel(svc, repo, "Сохраняет показания")
+Rel(svc, mqtt_client, "Получает данные с датчиков")
+Rel(svc, pub, "Публикует события")
+Rel(repo, db, "SQL-запросы")
+Rel(mqtt_client, mqtt, "Подписка", "MQTT")
+Rel(pub, broker, "AMQP")
 
 @enduml

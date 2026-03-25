@@ -1,42 +1,18 @@
 @startuml
-title WarmHouse — Context Diagram
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
 
-skinparam shadowing false
-skinparam rectangle {
-  BackgroundColor #1F4E79
-  BorderColor #0B2C4D
-  FontColor white
-}
-skinparam actor {
-  BackgroundColor #1F4E79
-  BorderColor #0B2C4D
-  FontColor white
-}
-skinparam ArrowColor #1F4E79
-skinparam DefaultFontName Arial
-skinparam DefaultFontSize 14
+title WarmHouse — Context Diagram (C4)
 
-top to bottom direction
+Person(user, "Пользователь", "Житель умного дома, управляет отоплением и мониторит температуру")
 
-actor "Person\nUser\n\nЖитель умного дома,\nуправляет отоплением\nи мониторит температуру" as user
+System(warmhouse, "WarmHouse", "Система управления отоплением умного дома: мониторинг температуры, управление датчиками и зонами отопления")
 
-rectangle "API Gateway\n(Nginx)\n\nМаршрутизирует запросы\nна соответствующие сервисы" as gateway
+System(gateway, "API Gateway", "Nginx — маршрутизирует запросы пользователя к системе WarmHouse")
 
-rectangle "<<system>>\n«Управление датчиками»\nSensor Management Service" as sensor_svc
-rectangle "<<system>>\n«Мониторинг температуры»\nTemperature Monitoring Service" as temp_svc
-rectangle "<<system>>\n«Управление отоплением»\nHeating Control Service" as heating_svc
+System_Ext(iot, "IoT-датчики", "Физические датчики температуры в комнатах")
 
-rectangle "<<external>>\nIoT-датчики температуры\n\nФизические датчики\nв комнатах" as iot
-
-user --> gateway : HTTP-запросы
-
-gateway --> sensor_svc : Запросы на\nуправление датчиками
-gateway --> temp_svc : Запросы на\nполучение температуры
-gateway --> heating_svc : Запросы на\nуправление отоплением
-
-temp_svc --> iot : Запрашивает\nпоказания температуры
-
-sensor_svc -[hidden]-> temp_svc
-temp_svc -[hidden]-> heating_svc
+Rel(user, gateway, "HTTP/HTTPS запросы")
+Rel(gateway, warmhouse, "Маршрутизирует запросы")
+Rel(warmhouse, iot, "Получает телеметрию", "MQTT")
 
 @enduml

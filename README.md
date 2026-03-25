@@ -56,6 +56,32 @@
 - Сущности: HeatingZone, HeatingSchedule
 - Границы: целевая температура, режимы работы, расписания
 
+### Домены To Be (целевое состояние)
+
+**Домен 1: Управление датчиками (Sensor Management)**
+- Выделен в самостоятельный микросервис (Go/Gin)
+- Собственная база данных (Sensor DB)
+- Публикует события SensorCreated / SensorDeleted через RabbitMQ
+- REST API для CRUD-операций
+
+**Домен 2: Мониторинг температуры (Temperature Monitoring)**
+- Выделен в самостоятельный микросервис (Python/FastAPI)
+- Собственная база данных (Temperature DB) для хранения истории показаний
+- Телеметрия с IoT-датчиков поступает **асинхронно через MQTT** (вместо синхронного HTTP-опроса)
+- Публикует события TemperatureUpdated через RabbitMQ
+- REST API для запросов пользователя
+
+**Домен 3: Управление отоплением (Heating Control)**
+- Выделен в самостоятельный микросервис (Go/Gin)
+- Собственная база данных (Heating DB) для зон и расписаний
+- Подписан на события температуры из RabbitMQ для автоматической регулировки
+- REST API для управления зонами и расписаниями
+
+**Инфраструктурные компоненты (To Be):**
+- API Gateway (Nginx) — единая точка входа, маршрутизация
+- MQTT Broker (Mosquitto) — асинхронный сбор телеметрии с IoT-датчиков
+- Message Broker (RabbitMQ) — асинхронное взаимодействие между сервисами
+
 ### 4. Проблемы монолитного решения
 
 - **Тесная связанность компонентов:** обработчик `GetSensors` напрямую вызывает и БД-операции, и внешний HTTP-клиент — при отказе Temperature API замедляется отдача всего списка датчиков
@@ -98,6 +124,11 @@ https://github.com/no-name-variable/architecture-pro-warmhouse-/tree/warmhouse/s
 - Подходит для запросов «запрос-ответ» с низкой задержкой
 - Уже используется в текущем монолите — минимальные изменения для клиентов
 
+**MQTT Broker (Mosquitto)** — для асинхронного сбора телеметрии с IoT-датчиков:
+- IoT-датчики публикуют показания температуры в топики `telemetry/{location}`
+- Temperature Service подписан на эти топики и обрабатывает данные
+- Масштабируется при росте количества датчиков без увеличения нагрузки на REST API
+
 **Message Broker (RabbitMQ/AMQP)** — для асинхронных событий между сервисами:
 - Temperature Service публикует события новых показаний
 - Heating Service подписан на события температуры для автоматической регулировки
@@ -106,7 +137,14 @@ https://github.com/no-name-variable/architecture-pro-warmhouse-/tree/warmhouse/s
 
 ### 2. Документация API
 
-[Swagger](https://github.com/no-name-variable/architecture-pro-warmhouse-/tree/warmhouse/schemas/openapi)
+**Синхронное API (REST/OpenAPI):**
+
+- [Sensor Management API (OpenAPI)](https://github.com/no-name-variable/architecture-pro-warmhouse-/tree/warmhouse/schemas/openapi/sensor-api.yaml)
+- [Temperature API (OpenAPI)](https://github.com/no-name-variable/architecture-pro-warmhouse-/tree/warmhouse/schemas/openapi/temperature-api.yaml)
+
+**Асинхронное API (AsyncAPI):**
+
+- [WarmHouse Async API (AsyncAPI)](https://github.com/no-name-variable/architecture-pro-warmhouse-/tree/warmhouse/schemas/openapi/asyncapi.yaml) — описание каналов RabbitMQ (AMQP) и MQTT для взаимодействия между сервисами и IoT-датчиками
 
 # Задание 5. Работа с docker и docker-compose
 

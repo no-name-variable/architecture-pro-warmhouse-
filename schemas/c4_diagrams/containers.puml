@@ -1,70 +1,48 @@
 @startuml
-title WarmHouse — Container Diagram
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
 
-skinparam shadowing false
-skinparam DefaultFontName Arial
-skinparam DefaultFontSize 14
-skinparam ArrowColor #666666
+title WarmHouse — Container Diagram (C4)
 
-skinparam rectangle {
-  BackgroundColor #1F4E79
-  BorderColor #0B2C4D
-  FontColor white
-}
-skinparam database {
-  BackgroundColor #1F4E79
-  BorderColor #0B2C4D
-  FontColor white
-}
-skinparam actor {
-  BackgroundColor #1F4E79
-  BorderColor #0B2C4D
-  FontColor white
-}
+Person(user, "Пользователь", "Житель умного дома")
 
-actor "Person\nUser\n\nЖитель умного дома" as user
+System_Ext(iot, "IoT-датчики температуры", "Физические датчики в комнатах")
 
-rectangle "WarmHouse System" as systemBoundary #transparent {
+System_Boundary(warmhouse, "WarmHouse System") {
 
-  rectangle "API Gateway\n(Container)\n\nNginx\n\nМаршрутизирует запросы\nна микросервисы" as gateway
+  Container(gateway, "API Gateway", "Nginx", "Маршрутизирует запросы на микросервисы")
 
-  rectangle "Sensor Management\n(Container)" as sensorBox #transparent {
-    rectangle "Sensor Management Service\n(REST API, Go/Gin)\n\nCRUD-операции с датчиками:\nсоздание, просмотр, обновление,\nудаление" as sensorSvc
-    database "Sensor DB\n(PostgreSQL)\n\nМетаданные датчиков" as sensorDb
-  }
+  Container(sensorSvc, "Sensor Management Service", "Go/Gin, REST API", "CRUD-операции с датчиками: создание, просмотр, обновление, удаление")
+  ContainerDb(sensorDb, "Sensor DB", "PostgreSQL", "Метаданные датчиков")
 
-  rectangle "Temperature Monitoring\n(Container)" as tempBox #transparent {
-    rectangle "Temperature Monitoring Service\n(REST API, Python/FastAPI)\n\nПолучение показаний температуры\nот IoT-датчиков, история" as tempSvc
-    database "Temperature DB\n(PostgreSQL)\n\nИстория показаний\nтемпературы" as tempDb
-  }
+  Container(tempSvc, "Temperature Monitoring Service", "Python/FastAPI, REST API", "Получение показаний температуры от IoT-датчиков, история")
+  ContainerDb(tempDb, "Temperature DB", "PostgreSQL", "История показаний температуры")
 
-  rectangle "Heating Control\n(Container)" as heatingBox #transparent {
-    rectangle "Heating Control Service\n(REST API, Go/Gin)\n\nУправление отопительными зонами\nи расписаниями" as heatingSvc
-    database "Heating DB\n(PostgreSQL)\n\nЗоны отопления,\nрасписания" as heatingDb
-  }
+  Container(heatingSvc, "Heating Control Service", "Go/Gin, REST API", "Управление отопительными зонами и расписаниями")
+  ContainerDb(heatingDb, "Heating DB", "PostgreSQL", "Зоны отопления, расписания")
 
-  rectangle "Message Broker\n(RabbitMQ)\n\nАсинхронное взаимодействие\nмежду сервисами" as broker
+  Container(mqtt, "MQTT Broker", "Mosquitto", "Асинхронный сбор телеметрии с IoT-датчиков")
+
+  Container(broker, "Message Broker", "RabbitMQ", "Асинхронное взаимодействие между сервисами")
 }
 
-rectangle "<<external>>\nIoT-датчики температуры" as iot
+Rel(user, gateway, "REST API", "HTTPS")
 
-user --> gateway : REST API / HTTPS
+Rel(gateway, sensorSvc, "Запросы на управление датчиками", "HTTP")
+Rel(gateway, tempSvc, "Запросы на получение температуры", "HTTP")
+Rel(gateway, heatingSvc, "Запросы на управление отоплением", "HTTP")
 
-gateway --> sensorSvc : Запросы на управление датчиками
-gateway --> tempSvc : Запросы на получение температуры
-gateway --> heatingSvc : Запросы на управление отоплением
+Rel(sensorSvc, sensorDb, "CRUD", "SQL")
+Rel(tempSvc, tempDb, "CRUD", "SQL")
+Rel(heatingSvc, heatingDb, "CRUD", "SQL")
 
-sensorSvc --> sensorDb : CRUD / SQL
-tempSvc --> tempDb : CRUD / SQL
-heatingSvc --> heatingDb : CRUD / SQL
+Rel(iot, mqtt, "Публикует показания", "MQTT")
+Rel(tempSvc, mqtt, "Подписан на телеметрию", "MQTT")
 
-tempSvc --> iot : Запрашивает показания / HTTP
+Rel(sensorSvc, broker, "Публикует события", "AMQP")
+Rel(tempSvc, broker, "Публикует события", "AMQP")
+Rel(heatingSvc, broker, "Публикует события", "AMQP")
 
-sensorSvc --> broker : Публикует события:\nSensorCreated, SensorDeleted
-tempSvc --> broker : Публикует события:\nTemperatureUpdated
-heatingSvc --> broker : Публикует события:\nHeatingStateChanged
-
-broker --> heatingSvc : Читает события температуры\nдля автоматической регулировки
-broker --> sensorSvc : Читает события об изменениях
+Rel(broker, heatingSvc, "Получает события температуры", "AMQP")
+Rel(broker, sensorSvc, "Получает события об изменениях", "AMQP")
 
 @enduml

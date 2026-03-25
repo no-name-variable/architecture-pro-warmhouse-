@@ -1,40 +1,23 @@
 @startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
 title WarmHouse — Component Diagram: Sensor Management Service
 
-skinparam shadowing false
-skinparam DefaultFontName Arial
-skinparam DefaultFontSize 13
-skinparam ArrowColor #666666
+Container_Boundary(sensorSvc, "Sensor Management Service") {
 
-skinparam rectangle {
-  BackgroundColor #2E86C1
-  BorderColor #1B4F72
-  FontColor white
-}
-skinparam database {
-  BackgroundColor #1F4E79
-  BorderColor #0B2C4D
-  FontColor white
+  Component(ctrl, "Sensor Controller", "Go/Gin Handler", "Обрабатывает HTTP-запросы к /api/v1/sensors")
+  Component(svc, "Sensor Service", "Go", "Бизнес-логика: валидация, обработка")
+  Component(repo, "Sensor Repository", "Go/pgx", "Доступ к данным датчиков в PostgreSQL")
+  Component(pub, "Event Publisher", "Go/AMQP", "Публикация событий SensorCreated, SensorDeleted")
 }
 
-rectangle "Sensor Management Service" as boundary #transparent {
+ContainerDb(db, "Sensor DB", "PostgreSQL", "Метаданные датчиков")
+Container(broker, "Message Broker", "RabbitMQ", "Асинхронное взаимодействие")
 
-  rectangle "Sensor Controller\n(Go/Gin Handler)\n\nОбрабатывает HTTP-запросы\nк /api/v1/sensors" as ctrl
-
-  rectangle "Sensor Service\n(Go)\n\nБизнес-логика:\nвалидация, обработка" as svc
-
-  rectangle "Sensor Repository\n(Go/pgx)\n\nДоступ к данным\nдатчиков в PostgreSQL" as repo
-
-  rectangle "Event Publisher\n(Go/AMQP)\n\nПубликация событий\nSensorCreated, SensorDeleted" as pub
-}
-
-database "Sensor DB\n(PostgreSQL)" as db
-rectangle "Message Broker\n(RabbitMQ)" as broker
-
-ctrl --> svc : Вызывает бизнес-логику
-svc --> repo : Читает / пишет данные
-svc --> pub : Публикует события
-repo --> db : SQL-запросы
-pub --> broker : AMQP
+Rel(ctrl, svc, "Вызывает бизнес-логику")
+Rel(svc, repo, "Читает / пишет данные")
+Rel(svc, pub, "Публикует события")
+Rel(repo, db, "SQL-запросы")
+Rel(pub, broker, "AMQP")
 
 @enduml

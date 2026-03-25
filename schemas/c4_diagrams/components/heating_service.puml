@@ -1,40 +1,23 @@
 @startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
 title WarmHouse — Component Diagram: Heating Control Service
 
-skinparam shadowing false
-skinparam DefaultFontName Arial
-skinparam DefaultFontSize 13
-skinparam ArrowColor #666666
+Container_Boundary(heatingSvc, "Heating Control Service") {
 
-skinparam rectangle {
-  BackgroundColor #2E86C1
-  BorderColor #1B4F72
-  FontColor white
-}
-skinparam database {
-  BackgroundColor #1F4E79
-  BorderColor #0B2C4D
-  FontColor white
+  Component(ctrl, "Heating Controller", "Go/Gin Handler", "Обрабатывает HTTP-запросы /api/v1/heating")
+  Component(svc, "Heating Service", "Go", "Бизнес-логика: управление зонами и расписаниями")
+  Component(repo, "Heating Repository", "Go/pgx", "Доступ к данным отопления в PostgreSQL")
+  Component(sub, "Temperature Subscriber", "Go/AMQP", "Получает события температуры для автоматической регулировки")
 }
 
-rectangle "Heating Control Service" as boundary #transparent {
+ContainerDb(db, "Heating DB", "PostgreSQL", "Зоны отопления, расписания")
+Container(broker, "Message Broker", "RabbitMQ", "Асинхронное взаимодействие")
 
-  rectangle "Heating Controller\n(Go/Gin Handler)\n\nОбрабатывает HTTP-запросы\n/api/v1/heating" as ctrl
-
-  rectangle "Heating Service\n(Go)\n\nБизнес-логика:\nуправление зонами\nи расписаниями" as svc
-
-  rectangle "Heating Repository\n(Go/pgx)\n\nДоступ к данным\nотопления в PostgreSQL" as repo
-
-  rectangle "Temperature Subscriber\n(Go/AMQP)\n\nПолучает события температуры\nдля автоматической регулировки" as sub
-}
-
-database "Heating DB\n(PostgreSQL)" as db
-rectangle "Message Broker\n(RabbitMQ)" as broker
-
-ctrl --> svc : Вызывает бизнес-логику
-svc --> repo : Читает / пишет данные
-sub --> svc : Передаёт события температуры
-repo --> db : SQL-запросы
-sub --> broker : Подписка AMQP
+Rel(ctrl, svc, "Вызывает бизнес-логику")
+Rel(svc, repo, "Читает / пишет данные")
+Rel(sub, svc, "Передаёт события температуры")
+Rel(repo, db, "SQL-запросы")
+Rel(sub, broker, "Подписка", "AMQP")
 
 @enduml
