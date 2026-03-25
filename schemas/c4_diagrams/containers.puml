@@ -1,0 +1,48 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title WarmHouse — Container Diagram (C4)
+
+Person(user, "Пользователь", "Житель умного дома")
+
+System_Ext(iot, "IoT-датчики температуры", "Физические датчики в комнатах")
+
+System_Boundary(warmhouse, "WarmHouse System") {
+
+  Container(gateway, "API Gateway", "Nginx", "Маршрутизирует запросы на микросервисы")
+
+  Container(sensorSvc, "Sensor Management Service", "Go/Gin, REST API", "CRUD-операции с датчиками: создание, просмотр, обновление, удаление")
+  ContainerDb(sensorDb, "Sensor DB", "PostgreSQL", "Метаданные датчиков")
+
+  Container(tempSvc, "Temperature Monitoring Service", "Python/FastAPI, REST API", "Получение показаний температуры от IoT-датчиков, история")
+  ContainerDb(tempDb, "Temperature DB", "PostgreSQL", "История показаний температуры")
+
+  Container(heatingSvc, "Heating Control Service", "Go/Gin, REST API", "Управление отопительными зонами и расписаниями")
+  ContainerDb(heatingDb, "Heating DB", "PostgreSQL", "Зоны отопления, расписания")
+
+  Container(mqtt, "MQTT Broker", "Mosquitto", "Асинхронный сбор телеметрии с IoT-датчиков")
+
+  Container(broker, "Message Broker", "RabbitMQ", "Асинхронное взаимодействие между сервисами")
+}
+
+Rel(user, gateway, "REST API", "HTTPS")
+
+Rel(gateway, sensorSvc, "Запросы на управление датчиками", "HTTP")
+Rel(gateway, tempSvc, "Запросы на получение температуры", "HTTP")
+Rel(gateway, heatingSvc, "Запросы на управление отоплением", "HTTP")
+
+Rel(sensorSvc, sensorDb, "CRUD", "SQL")
+Rel(tempSvc, tempDb, "CRUD", "SQL")
+Rel(heatingSvc, heatingDb, "CRUD", "SQL")
+
+Rel(iot, mqtt, "Публикует показания", "MQTT")
+Rel(tempSvc, mqtt, "Подписан на телеметрию", "MQTT")
+
+Rel(sensorSvc, broker, "Публикует события", "AMQP")
+Rel(tempSvc, broker, "Публикует события", "AMQP")
+Rel(heatingSvc, broker, "Публикует события", "AMQP")
+
+Rel(broker, heatingSvc, "Получает события температуры", "AMQP")
+Rel(broker, sensorSvc, "Получает события об изменениях", "AMQP")
+
+@enduml

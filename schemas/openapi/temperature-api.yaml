@@ -1,0 +1,77 @@
+openapi: 3.0.3
+info:
+  title: Temperature API
+  description: Микросервис получения данных о температуре с датчиков
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8081
+
+paths:
+  /temperature:
+    get:
+      summary: Получить температуру по локации
+      parameters:
+        - name: location
+          in: query
+          required: false
+          schema:
+            type: string
+            example: Living Room
+      responses:
+        '200':
+          description: Данные о температуре
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemperatureResponse'
+
+  /temperature/{sensorId}:
+    get:
+      summary: Получить температуру по ID датчика
+      parameters:
+        - name: sensorId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "1"
+      responses:
+        '200':
+          description: Данные о температуре
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemperatureResponse'
+
+components:
+  schemas:
+    TemperatureResponse:
+      type: object
+      properties:
+        value:
+          type: number
+          format: float
+          example: 22.5
+        unit:
+          type: string
+          example: "°C"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-03-17T12:00:00Z"
+        location:
+          type: string
+          example: Living Room
+        status:
+          type: string
+          example: active
+        sensor_id:
+          type: string
+          example: "1"
+        sensor_type:
+          type: string
+          example: temperature
+        description:
+          type: string
+          example: Temperature reading for Living Room

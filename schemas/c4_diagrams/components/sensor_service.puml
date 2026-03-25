@@ -1,0 +1,23 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title WarmHouse — Component Diagram: Sensor Management Service
+
+Container_Boundary(sensorSvc, "Sensor Management Service") {
+
+  Component(ctrl, "Sensor Controller", "Go/Gin Handler", "Обрабатывает HTTP-запросы к /api/v1/sensors")
+  Component(svc, "Sensor Service", "Go", "Бизнес-логика: валидация, обработка")
+  Component(repo, "Sensor Repository", "Go/pgx", "Доступ к данным датчиков в PostgreSQL")
+  Component(pub, "Event Publisher", "Go/AMQP", "Публикация событий SensorCreated, SensorDeleted")
+}
+
+ContainerDb(db, "Sensor DB", "PostgreSQL", "Метаданные датчиков")
+Container(broker, "Message Broker", "RabbitMQ", "Асинхронное взаимодействие")
+
+Rel(ctrl, svc, "Вызывает бизнес-логику")
+Rel(svc, repo, "Читает / пишет данные")
+Rel(svc, pub, "Публикует события")
+Rel(repo, db, "SQL-запросы")
+Rel(pub, broker, "AMQP")
+
+@enduml

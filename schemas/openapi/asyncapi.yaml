@@ -1,0 +1,221 @@
+asyncapi: 2.6.0
+info:
+  title: WarmHouse Async API
+  description: Асинхронное взаимодействие между микросервисами WarmHouse через RabbitMQ (AMQP) и MQTT Broker
+  version: 1.0.0
+
+servers:
+  rabbitmq:
+    url: amqp://rabbitmq:5672
+    protocol: amqp
+    description: RabbitMQ — асинхронное взаимодействие между сервисами
+  mqtt:
+    url: mqtt://mosquitto:1883
+    protocol: mqtt
+    description: MQTT Broker — сбор телеметрии с IoT-датчиков
+
+channels:
+  sensor/events:
+    description: События управления датчиками
+    servers:
+      - rabbitmq
+    publish:
+      operationId: publishSensorEvent
+      summary: Sensor Management Service публикует события при создании/удалении датчиков
+      message:
+        oneOf:
+          - $ref: '#/components/messages/SensorCreated'
+          - $ref: '#/components/messages/SensorDeleted'
+    subscribe:
+      operationId: subscribeSensorEvents
+      summary: Другие сервисы подписываются на изменения в реестре датчиков
+      message:
+        oneOf:
+          - $ref: '#/components/messages/SensorCreated'
+          - $ref: '#/components/messages/SensorDeleted'
+
+  temperature/events:
+    description: События обновления температуры
+    servers:
+      - rabbitmq
+    publish:
+      operationId: publishTemperatureUpdated
+      summary: Temperature Monitoring Service публикует обновлённые показания
+      message:
+        $ref: '#/components/messages/TemperatureUpdated'
+    subscribe:
+      operationId: subscribeTemperatureUpdated
+      summary: Heating Control Service подписан для автоматической регулировки отопления
+      message:
+        $ref: '#/components/messages/TemperatureUpdated'
+
+  heating/events:
+    description: События изменения состояния отопления
+    servers:
+      - rabbitmq
+    publish:
+      operationId: publishHeatingStateChanged
+      summary: Heating Control Service публикует изменения состояния зон отопления
+      message:
+        $ref: '#/components/messages/HeatingStateChanged'
+
+  telemetry/{location}:
+    description: Телеметрия с IoT-датчиков температуры
+    servers:
+      - mqtt
+    parameters:
+      location:
+        description: Локация датчика (например, living_room, bedroom, kitchen)
+        schema:
+          type: string
+    publish:
+      operationId: publishTelemetry
+      summary: IoT-датчики публикуют показания температуры
+      message:
+        $ref: '#/components/messages/SensorTelemetry'
+    subscribe:
+      operationId: subscribeTelemetry
+      summary: Temperature Monitoring Service подписан на телеметрию датчиков
+      message:
+        $ref: '#/components/messages/SensorTelemetry'
+
+components:
+  messages:
+    SensorCreated:
+      name: SensorCreated
+      title: Датчик создан
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/SensorEvent'
+
+    SensorDeleted:
+      name: SensorDeleted
+      title: Датчик удалён
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          event_type:
+            type: string
+            enum: [SensorDeleted]
+          sensor_id:
+            type: integer
+          timestamp:
+            type: string
+            format: date-time
+
+    TemperatureUpdated:
+      name: TemperatureUpdated
+      title: Температура обновлена
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TemperatureEvent'
+
+    HeatingStateChanged:
+      name: HeatingStateChanged
+      title: Состояние отопления изменилось
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/HeatingEvent'
+
+    SensorTelemetry:
+      name: SensorTelemetry
+      title: Телеметрия датчика
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TelemetryPayload'
+
+  schemas:
+    SensorEvent:
+      type: object
+      properties:
+        event_type:
+          type: string
+          enum: [SensorCreated]
+        sensor_id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Living Room Temperature
+        type:
+          type: string
+          example: temperature
+        location:
+          type: string
+          example: Living Room
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-03-17T12:00:00Z"
+
+    TemperatureEvent:
+      type: object
+      properties:
+        event_type:
+          type: string
+          enum: [TemperatureUpdated]
+        sensor_id:
+          type: integer
+          example: 1
+        location:
+          type: string
+          example: Living Room
+        value:
+          type: number
+          format: float
+          example: 22.5
+        unit:
+          type: string
+          example: "°C"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-03-17T12:00:00Z"
+
+    HeatingEvent:
+      type: object
+      properties:
+        event_type:
+          type: string
+          enum: [HeatingStateChanged]
+        zone_id:
+          type: integer
+          example: 1
+        location:
+          type: string
+          example: Living Room
+        target_temperature:
+          type: number
+          format: float
+          example: 23.0
+        current_mode:
+          type: string
+          enum: [auto, manual, off]
+          example: auto
+        status:
+          type: string
+          enum: [active, inactive]
+          example: active
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-03-17T12:00:00Z"
+
+    TelemetryPayload:
+      type: object
+      properties:
+        sensor_id:
+          type: string
+          example: "sensor-lr-001"
+        value:
+          type: number
+          format: float
+          example: 22.5
+        unit:
+          type: string
+          example: "°C"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-03-17T12:00:05Z"

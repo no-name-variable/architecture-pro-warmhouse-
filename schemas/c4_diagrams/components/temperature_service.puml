@@ -1,0 +1,27 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title WarmHouse — Component Diagram: Temperature Monitoring Service
+
+Container_Boundary(tempSvc, "Temperature Monitoring Service") {
+
+  Component(ctrl, "Temperature Controller", "FastAPI Router", "Обрабатывает HTTP-запросы /temperature")
+  Component(svc, "Temperature Service", "Python", "Бизнес-логика: генерация и агрегация показаний")
+  Component(repo, "Temperature Repository", "Python/asyncpg", "Сохранение истории показаний температуры")
+  Component(mqtt_client, "MQTT Subscriber", "Python/paho-mqtt", "Подписка на телеметрию с IoT-датчиков")
+  Component(pub, "Event Publisher", "Python/aio-pika", "Публикация событий TemperatureUpdated")
+}
+
+ContainerDb(db, "Temperature DB", "PostgreSQL", "История показаний температуры")
+Container(mqtt, "MQTT Broker", "Mosquitto", "Приём телеметрии от датчиков")
+Container(broker, "Message Broker", "RabbitMQ", "Асинхронное взаимодействие")
+
+Rel(ctrl, svc, "Вызывает бизнес-логику")
+Rel(svc, repo, "Сохраняет показания")
+Rel(svc, mqtt_client, "Получает данные с датчиков")
+Rel(svc, pub, "Публикует события")
+Rel(repo, db, "SQL-запросы")
+Rel(mqtt_client, mqtt, "Подписка", "MQTT")
+Rel(pub, broker, "AMQP")
+
+@enduml

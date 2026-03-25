@@ -1,0 +1,23 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title WarmHouse — Component Diagram: Heating Control Service
+
+Container_Boundary(heatingSvc, "Heating Control Service") {
+
+  Component(ctrl, "Heating Controller", "Go/Gin Handler", "Обрабатывает HTTP-запросы /api/v1/heating")
+  Component(svc, "Heating Service", "Go", "Бизнес-логика: управление зонами и расписаниями")
+  Component(repo, "Heating Repository", "Go/pgx", "Доступ к данным отопления в PostgreSQL")
+  Component(sub, "Temperature Subscriber", "Go/AMQP", "Получает события температуры для автоматической регулировки")
+}
+
+ContainerDb(db, "Heating DB", "PostgreSQL", "Зоны отопления, расписания")
+Container(broker, "Message Broker", "RabbitMQ", "Асинхронное взаимодействие")
+
+Rel(ctrl, svc, "Вызывает бизнес-логику")
+Rel(svc, repo, "Читает / пишет данные")
+Rel(sub, svc, "Передаёт события температуры")
+Rel(repo, db, "SQL-запросы")
+Rel(sub, broker, "Подписка", "AMQP")
+
+@enduml

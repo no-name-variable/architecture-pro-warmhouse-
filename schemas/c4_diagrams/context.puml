@@ -1,0 +1,18 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title WarmHouse — Context Diagram (C4)
+
+Person(user, "Пользователь", "Житель умного дома, управляет отоплением и мониторит температуру")
+
+System(warmhouse, "WarmHouse", "Система управления отоплением умного дома: мониторинг температуры, управление датчиками и зонами отопления")
+
+System(gateway, "API Gateway", "Nginx — маршрутизирует запросы пользователя к системе WarmHouse")
+
+System_Ext(iot, "IoT-датчики", "Физические датчики температуры в комнатах")
+
+Rel(user, gateway, "HTTP/HTTPS запросы")
+Rel(gateway, warmhouse, "Маршрутизирует запросы")
+Rel(warmhouse, iot, "Получает телеметрию", "MQTT")
+
+@enduml
